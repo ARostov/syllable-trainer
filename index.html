@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тренировка слогов</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background-color: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            width: 100%;
+            max-width: 800px;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .screen {
+            padding: 40px;
+            display: none;
+        }
+        
+        .screen.active {
+            display: block;
+        }
+        
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5rem;
+        }
+        
+        h2 {
+            color: #3498db;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .settings-form {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        label {
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        input {
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+        
+        input:focus {
+            border-color: #3498db;
+            outline: none;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            color: white;
+            border: none;
+            padding: 15px 20px;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 10px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .btn-start {
+            background: linear-gradient(135deg, #2ecc71, #27ae60);
+        }
+        
+        .btn-microphone {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            position: relative;
+        }
+        
+        .btn-microphone.listening {
+            background: linear-gradient(135deg, #2ecc71, #27ae60);
+            animation: pulse 1.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        .syllable-display {
+            font-size: 8rem;
+            font-weight: bold;
+            text-align: center;
+            color: #2c3e50;
+            margin: 40px 0;
+            height: 200px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: #f8f9fa;
+            border-radius: 15px;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .timer {
+            font-size: 1.5rem;
+            text-align: center;
+            margin: 20px 0;
+            color: #e74c3c;
+            font-weight: bold;
+        }
+        
+        .progress {
+            display: flex;
+            justify-content: space-between;
+            margin: 20px 0 30px;
+        }
+        
+        .progress-item {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background-color: #ecf0f1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            position: relative;
+        }
+        
+        .progress-item.correct {
+            background-color: #2ecc71;
+            color: white;
+        }
+        
+        .progress-item.incorrect {
+            background-color: #e74c3c;
+            color: white;
+        }
+        
+        .progress-item.current {
+            box-shadow: 0 0 0 3px #3498db;
+        }
+        
+        .btn-answer {
+            display: block;
+            width: 100%;
+            margin-top: 20px;
+            font-size: 1.2rem;
+            padding: 18px;
+        }
+        
+        .results {
+            text-align: center;
+            margin: 30px 0;
+        }
+        
+        .results h2 {
+            font-size: 2rem;
+            margin-bottom: 20px;
+        }
+        
+        .results p {
+            font-size: 1.2rem;
+            margin: 10px 0;
+            color: #2c3e50;
+        }
+        
+        .firework {
+            position: absolute;
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            box-shadow: 0 0 10px 2px rgba(255, 255, 255, 0.8);
+            animation: explode 1s forwards;
+        }
+        
+        @keyframes explode {
+            0% {
+                transform: translate(0, 0);
+                opacity: 1;
+            }
+            100% {
+                transform: translate(var(--tx), var(--ty));
+                opacity: 0;
+            }
+        }
+        
+        .success-message {
+            background: linear-gradient(135deg, #2ecc71, #27ae60);
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            margin: 20px 0;
+            box-shadow: 0 5px 15px rgba(46, 204, 113, 0.4);
+        }
+        
+        .success-message h2 {
+            color: white;
+            font-size: 2.5rem;
+            margin-bottom: 15px;
+        }
+        
+        .success-message p {
+            font-size: 1.3rem;
+            margin-bottom: 20px;
+        }
+        
+        .celebration {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1000;
+        }
+        
+        .emoji {
+            font-size: 3rem;
+            position: absolute;
+            animation: float 3s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% {
+                transform: translateY(0) rotate(0deg);
+            }
+            50% {
+                transform: translateY(-20px) rotate(10deg);
+            }
+        }
+        
+        .speech-result {
+            text-align: center;
+            margin: 15px 0;
+            padding: 15px;
+            border-radius: 10px;
+            background-color: #f8f9fa;
+            font-size: 1.2rem;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .speech-result.correct {
+            background-color: #d4edda;
+            color: #155724;
+            border: 2px solid #c3e6cb;
+        }
+        
+        .speech-result.incorrect {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 2px solid #f5c6cb;
+        }
+        
+        .microphone-icon {
+            font-size: 1.5rem;
+            margin-right: 10px;
+        }
+        
+        .recognition-info {
+            text-align: center;
+            color: #6c757d;
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+        }
+        
+        @media (max-width: 600px) {
+            .container {
+                border-radius: 10px;
+            }
+            
+            .screen {
+                padding: 20px;
+            }
+            
+            h1 {
+                font-size: 1.8rem;
+            }
+            
+            .syllable-display {
+                font-size: 5rem;
+                height: 150px;
+            }
+            
+            .btn {
+                padding: 12px 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Экран настроек -->
+        <div class="screen active" id="settings-screen">
+            <h1>Тренировка слогов</h1>
+            <h2>Настройки</h2>
+            <form class="settings-form" id="settings-form">
+                <div class="form-group">
+                    <label for="syllables">Слоги (через пробел):</label>
+                    <input type="text" id="syllables" value="НА НУ ПА ПУ КА КУ" required>
+                </div>
+                <div class="form-group">
+                    <label for="time">Время на слог (секунды):</label>
+                    <input type="number" id="time" min="1" max="60" value="5" required>
+                </div>
+                <div class="form-group">
+                    <label for="goal">Цель правильных ответов (из 10):</label>
+                    <input type="number" id="goal" min="1" max="10" value="7" required>
+                </div>
+                <div class="recognition-info">
+                    ⚠️ Для работы распознавания речи нужен микрофон и браузер Chrome
+                </div>
+                <button type="submit" class="btn btn-start">Начать тренировку</button>
+            </form>
+        </div>
+        
+        <!-- Экран тренировки -->
+        <div class="screen" id="training-screen">
+            <h2>Произнесите слог</h2>
+            <div class="timer" id="timer">5</div>
+            <div class="syllable-display" id="syllable-display">НА</div>
+            <div class="speech-result" id="speech-result">
+                Скажите слог в микрофон...
+            </div>
+            <div class="progress" id="progress">
+                <!-- Прогресс будет заполнен JavaScript -->
+            </div>
+            <button class="btn btn-microphone" id="btn-microphone">
+                <span class="microphone-icon">🎤</span> Начать говорить
+            </button>
+            <button class="btn" id="btn-manual" style="margin-top: 10px;">
+                Ответить вручную
+            </button>
+        </div>
+        
+        <!-- Экран результатов -->
+        <div class="screen" id="results-screen">
+            <h1>Результаты</h1>
+            <div class="results" id="results">
+                <!-- Результаты будут заполнены JavaScript -->
+            </div>
+            <button class="btn" id="btn-restart">Начать заново</button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Элементы DOM
+            const settingsScreen = document.getElementById('settings-screen');
+            const trainingScreen = document.getElementById('training-screen');
+            const resultsScreen = document.getElementById('results-screen');
+            const settingsForm = document.getElementById('settings-form');
+            const syllableDisplay = document.getElementById('syllable-display');
+            const timerDisplay = document.getElementById('timer');
+            const progressContainer = document.getElementById('progress');
+            const speechResult = document.getElementById('speech-result');
+            const btnMicrophone = document.getElementById('btn-microphone');
+            const btnManual = document.getElementById('btn-manual');
+            const resultsContainer = document.getElementById('results');
+            const btnRestart = document.getElementById('btn-restart');
+            
+            // Переменные состояния
+            let syllables = [];
+            let timePerSyllable = 5;
+            let goal = 7;
+            let currentSyllableIndex = 0;
+            let correctAnswers = 0;
+            let timer;
+            let timeLeft;
+            let results = [];
+            let lastSyllable = null;
+            let currentSyllable = '';
+            let recognition = null;
+            let isListening = false;
+            
+            // Инициализация распознавания речи
+            function initSpeechRecognition() {
+                if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+                    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                    recognition = new SpeechRecognition();
+                    
+                    recognition.continuous = false;
+                    recognition.interimResults = false;
+                    recognition.lang = 'ru-RU';
+                    
+                    recognition.onstart = function() {
+                        isListening = true;
+                        btnMicrophone.classList.add('listening');
+                        speechResult.textContent = 'Слушаю...';
+                    };
+                    
+                    recognition.onresult = function(event) {
+                        const transcript = event.results[0][0].transcript.toUpperCase().trim();
+                        speechResult.textContent = `Вы сказали: "${transcript}"`;
+                        
+                        // Проверяем правильность произношения
+                        const isCorrect = checkPronunciation(transcript, currentSyllable);
+                        
+                        if (isCorrect) {
+                            speechResult.textContent = `✅ Правильно! Вы сказали: "${transcript}"`;
+                            speechResult.className = 'speech-result correct';
+                            handleCorrectAnswer();
+                        } else {
+                            speechResult.textContent = `❌ Неправильно. Нужно: "${currentSyllable}", а вы сказали: "${transcript}"`;
+                            speechResult.className = 'speech-result incorrect';
+                            // Даём возможность повторить
+                            setTimeout(() => {
+                                if (isListening) {
+                                    speechResult.textContent = 'Попробуйте ещё раз...';
+                                    speechResult.className = 'speech-result';
+                                    recognition.start();
+                                }
+                            }, 2000);
+                        }
+                    };
+                    
+                    recognition.onerror = function(event) {
+                        console.error('Speech recognition error', event.error);
+                        isListening = false;
+                        btnMicrophone.classList.remove('listening');
+                        
+                        if (event.error === 'not-allowed') {
+                            speechResult.textContent = '❌ Доступ к микрофону запрещён';
+                        } else {
+                            speechResult.textContent = '❌ Ошибка распознавания';
+                        }
+                    };
+                    
+                    recognition.onend = function() {
+                        isListening = false;
+                        btnMicrophone.classList.remove('listening');
+                    };
+                    
+                } else {
+                    speechResult.textContent = '❌ Ваш браузер не поддерживает распознавание речи';
+                    btnMicrophone.disabled = true;
+                }
+            }
+            
+            // Проверка произношения
+            function checkPronunciation(spoken, target) {
+                // Убираем лишние пробелы и приводим к верхнему регистру
+                const cleanSpoken = spoken.replace(/\s+/g, '');
+                const cleanTarget = target.replace(/\s+/g, '');
+                
+                // Прямое сравнение
+                if (cleanSpoken === cleanTarget) {
+                    return true;
+                }
+                
+                // Дополнительные проверки для русских слогов
+                const variations = getSyllableVariations(cleanTarget);
+                return variations.includes(cleanSpoken);
+            }
+            
+            // Получение возможных вариантов произношения
+            function getSyllableVariations(syllable) {
+                const variations = [syllable];
+                
+                // Замены похожих звуков
+                const replacements = {
+                    'А': ['О', 'Я'],
+                    'О': ['А'],
+                    'У': ['Ю'],
+                    'И': ['Ы'],
+                    'Е': ['Э'],
+                    'Я': ['А'],
+                    'Ю': ['У'],
+                    'Ё': ['О'],
+                    'Ы': ['И'],
+                    'Э': ['Е']
+                };
+                
+                // Генерируем варианты с заменой одной буквы
+                for (let i = 0; i < syllable.length; i++) {
+                    const char = syllable[i];
+                    if (replacements[char]) {
+                        for (const replacement of replacements[char]) {
+                            const variant = syllable.substring(0, i) + replacement + syllable.substring(i + 1);
+                            variations.push(variant);
+                        }
+                    }
+                }
+                
+                return variations;
+            }
+            
+            // Обработка правильного ответа
+            function handleCorrectAnswer() {
+                clearInterval(timer);
+                stopListening();
+                results.push({syllable: currentSyllable, correct: true});
+                correctAnswers++;
+                updateProgressIndicator(currentSyllableIndex, true);
+                
+                setTimeout(() => {
+                    nextRound();
+                }, 1500);
+            }
+            
+            // Остановка прослушивания
+            function stopListening() {
+                if (recognition && isListening) {
+                    recognition.stop();
+                }
+                isListening = false;
+                btnMicrophone.classList.remove('listening');
+            }
+            
+            // Переход к экрану тренировки
+            settingsForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                // Получаем настройки
+                const syllablesInput = document.getElementById('syllables').value;
+                syllables = syllablesInput.split(' ').filter(s => s.trim() !== '');
+                timePerSyllable = parseInt(document.getElementById('time').value);
+                goal = parseInt(document.getElementById('goal').value);
+                
+                if (syllables.length === 0) {
+                    alert('Пожалуйста, введите хотя бы один слог');
+                    return;
+                }
+                
+                // Сбрасываем состояние
+                currentSyllableIndex = 0;
+                correctAnswers = 0;
+                results = [];
+                lastSyllable = null;
+                
+                // Инициализируем распознавание речи
+                initSpeechRecognition();
+                
+                // Создаем индикаторы прогресса
+                createProgressIndicators();
+                
+                // Переходим к тренировке
+                showScreen(trainingScreen);
+                startRound();
+            });
+            
+            // Запуск распознавания речи
+            btnMicrophone.addEventListener('click', function() {
+                if (!isListening && recognition) {
+                    speechResult.textContent = 'Слушаю...';
+                    speechResult.className = 'speech-result';
+                    recognition.start();
+                } else {
+                    stopListening();
+                }
+            });
+            
+            // Ручной ответ
+            btnManual.addEventListener('click', function() {
+                stopListening();
+                handleCorrectAnswer();
+            });
+            
+            // Перезапуск приложения
+            btnRestart.addEventListener('click', function() {
+                stopListening();
+                showScreen(settingsScreen);
+            });
+            
+            // Функции
+            function showScreen(screen) {
+                settingsScreen.classList.remove('active');
+                trainingScreen.classList.remove('active');
+                resultsScreen.classList.remove('active');
+                screen.classList.add('active');
+            }
+            
+            function createProgressIndicators() {
+                progressContainer.innerHTML = '';
+                for (let i = 0; i < 10; i++) {
+                    const progressItem = document.createElement('div');
+                    progressItem.className = 'progress-item';
+                    if (i === 0) progressItem.classList.add('current');
+                    progressItem.textContent = i + 1;
+                    progressContainer.appendChild(progressItem);
+                }
+            }
+            
+            function updateProgressIndicator(index, correct) {
+                const progressItems = progressContainer.querySelectorAll('.progress-item');
+                progressItems[index].classList.add(correct ? 'correct' : 'incorrect');
+                progressItems[index].classList.remove('current');
+                
+                if (index < 9) {
+                    progressItems[index + 1].classList.add('current');
+                }
+            }
+            
+            function startRound() {
+                // Выбираем случайный слог, который не повторяет предыдущий
+                let randomIndex;
+                do {
+                    randomIndex = Math.floor(Math.random() * syllables.length);
+                } while (syllables[randomIndex] === lastSyllable && syllables.length > 1);
+                
+                currentSyllable = syllables[randomIndex];
+                syllableDisplay.textContent = currentSyllable;
+                lastSyllable = currentSyllable;
+                
+                // Сбрасываем поле результата
+                speechResult.textContent = 'Скажите слог в микрофон...';
+                speechResult.className = 'speech-result';
+                
+                // Устанавливаем таймер
+                timeLeft = timePerSyllable;
+                timerDisplay.textContent = timeLeft;
+                
+                timer = setInterval(function() {
+                    timeLeft--;
+                    timerDisplay.textContent = timeLeft;
+                    
+                    if (timeLeft <= 0) {
+                        clearInterval(timer);
+                        stopListening();
+                        results.push({syllable: currentSyllable, correct: false});
+                        updateProgressIndicator(currentSyllableIndex, false);
+                        nextRound();
+                    }
+                }, 1000);
+                
+                // Автоматически запускаем распознавание
+                setTimeout(() => {
+                    if (recognition && !isListening) {
+                        recognition.start();
+                    }
+                }, 500);
+            }
+            
+            function nextRound() {
+                currentSyllableIndex++;
+                
+                if (currentSyllableIndex >= 10) {
+                    showResults();
+                } else {
+                    startRound();
+                }
+            }
+            
+            function showResults() {
+                showScreen(resultsScreen);
+                
+                let resultHTML = '';
+                
+                if (correctAnswers >= goal) {
+                    resultHTML = `
+                        <div class="success-message">
+                            <h2>Молодец!</h2>
+                            <p>Ты правильно произнёс ${correctAnswers} из 10 слогов!</p>
+                        </div>
+                    `;
+                    createBigCelebration();
+                } else {
+                    resultHTML = `
+                        <h2>Попробуй ещё раз!</h2>
+                        <p>Ты правильно произнёс ${correctAnswers} из 10 слогов</p>
+                        <p>Цель: ${goal} правильных ответов</p>
+                    `;
+                }
+                
+                resultsContainer.innerHTML = resultHTML;
+            }
+            
+            function createBigCelebration() {
+                const celebration = document.createElement('div');
+                celebration.className = 'celebration';
+                document.body.appendChild(celebration);
+                
+                // Создаем большой фейерверк
+                createFireworks(celebration, 100);
+                
+                // Добавляем эмодзи для детей
+                const emojis = ['🎉', '🎊', '⭐', '🏆', '👏', '👍', '🎈', '😊'];
+                for (let i = 0; i < 20; i++) {
+                    const emoji = document.createElement('div');
+                    emoji.className = 'emoji';
+                    emoji.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+                    emoji.style.left = Math.random() * 100 + 'vw';
+                    emoji.style.top = Math.random() * 100 + 'vh';
+                    emoji.style.animationDelay = Math.random() * 2 + 's';
+                    celebration.appendChild(emoji);
+                }
+                
+                // Удаляем праздник через 5 секунд
+                setTimeout(() => {
+                    celebration.remove();
+                }, 5000);
+            }
+            
+            function createFireworks(container, count) {
+                const colors = ['#ff0000', '#00ff00', '#0000ff', '#ffff00', '#ff00ff', '#00ffff', '#ff9900', '#ff66cc'];
+                
+                for (let i = 0; i < count; i++) {
+                    const firework = document.createElement('div');
+                    firework.className = 'firework';
+                    
+                    // Случайный цвет
+                    const color = colors[Math.floor(Math.random() * colors.length)];
+                    firework.style.backgroundColor = color;
+                    
+                    // Случайная позиция
+                    const startX = Math.random() * window.innerWidth;
+                    const startY = Math.random() * window.innerHeight;
+                    
+                    firework.style.left = startX + 'px';
+                    firework.style.top = startY + 'px';
+                    
+                    // Случайное направление и размер
+                    const angle = Math.random() * Math.PI * 2;
+                    const distance = 50 + Math.random() * 150;
+                    const tx = Math.cos(angle) * distance;
+                    const ty = Math.sin(angle) * distance;
+                    
+                    firework.style.setProperty('--tx', tx + 'px');
+                    firework.style.setProperty('--ty', ty + 'px');
+                    
+                    // Случайный размер
+                    const size = 3 + Math.random() * 7;
+                    firework.style.width = size + 'px';
+                    firework.style.height = size + 'px';
+                    
+                    container.appendChild(firework);
+                    
+                    // Удаляем элемент после анимации
+                    setTimeout(() => {
+                        if (firework.parentNode) {
+                            firework.remove();
+                        }
+                    }, 1000);
+                }
+            }
+        });
+    </script>
+</body>
+</html>
